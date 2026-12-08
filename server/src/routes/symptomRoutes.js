@@ -7,9 +7,9 @@ function createSymptomRouter(symptomRepository) {
   const router = express.Router();
   const symptomService = createSymptomService(symptomRepository);
 
-  router.post("/", (req, res, next) => {
+  // POST: Create a symptom
+  router.post("/symptoms", (req, res, next) => {
     try {
-      // 1. Validate incoming data
       const validation = validateSymptom(req.body);
 
       if (!validation.valid) {
@@ -19,12 +19,32 @@ function createSymptomRouter(symptomRepository) {
         });
       }
 
-      // 2. Save symptom using service
       const symptom = symptomService.createSymptom(req.body);
 
-      // 3. Return created record
       return res.status(201).json(symptom);
+    } catch (error) {
+      next(error);
+    }
+  });
 
+  // GET: Retrieve symptoms for a patient
+  router.get("/patients/:patientId/symptoms", (req, res, next) => {
+    try {
+      const { patientId } = req.params;
+      const order = req.query.order || "asc";
+
+      if (!["asc", "desc"].includes(order)) {
+        return res.status(400).json({
+          message: "Invalid order. Use 'asc' or 'desc'."
+        });
+      }
+
+      const symptoms = symptomService.getSymptoms(
+        patientId,
+        order
+      );
+
+      return res.status(200).json(symptoms);
     } catch (error) {
       next(error);
     }

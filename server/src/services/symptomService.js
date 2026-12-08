@@ -10,7 +10,17 @@ function createSymptomService(symptomRepository) {
     return symptomRepository.create(cleanedData);
   }
 
-  return { createSymptom };
+  function getSymptoms(patientId, order = "asc") {
+    return symptomRepository.findAllByPatient(
+      patientId,
+      order
+    );
+  }
+
+  return {
+    createSymptom,
+    getSymptoms
+  };
 }
 
 module.exports = createSymptomService;

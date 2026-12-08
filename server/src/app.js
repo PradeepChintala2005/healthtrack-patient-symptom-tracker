@@ -26,7 +26,7 @@ function createApp({ db }) {
 
   // Symptom routes
   app.use(
-    "/api/symptoms",
+    "/api",
     createSymptomRouter(symptomRepository)
   );
 
