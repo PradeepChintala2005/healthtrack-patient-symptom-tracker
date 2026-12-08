@@ -1,0 +1,419 @@
+# HealthTrack – Patient Symptom Tracker
+
+A full-stack web application for recording, managing, and viewing patient symptom history. HealthTrack allows users to log symptoms with severity ratings and retrieve patient-specific records in chronological or reverse chronological order.
+
+## 1. Features
+
+- Add patient symptom records.
+- Assign symptom severity from 1 to 10.
+- Validate required fields and symptom descriptions.
+- View symptom history for individual patients.
+- Sort records by oldest first or newest first.
+- Display loading, empty, and error states.
+- Isolate symptom records by patient ID.
+- Persist records using SQLite.
+- Automated backend and frontend tests.
+
+## 2. Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite |
+| Styling | CSS |
+| API communication | Axios |
+| Backend | Node.js, Express |
+| Database | SQLite, better-sqlite3 |
+| Backend testing | Jest, Supertest |
+| Frontend testing | Vitest, React Testing Library |
+| Version control | Git |
+
+## 3. Project Structure
+
+```text
+healthcare/
+│
+├── client/
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── symptomApi.js
+│   │   ├── components/
+│   │   │   ├── SymptomForm.jsx
+│   │   │   ├── SymptomForm.test.jsx
+│   │   │   ├── SymptomTable.jsx
+│   │   │   └── SymptomTable.test.jsx
+│   │   ├── hooks/
+│   │   │   └── useSymptoms.js
+│   │   ├── test/
+│   │   │   └── setup.js
+│   │   ├── App.jsx
+│   │   └── index.css
+│   ├── vite.config.js
+│   └── package.json
+│
+├── server/
+│   ├── src/
+│   │   ├── db/
+│   │   │   ├── database.js
+│   │   │   ├── init.js
+│   │   │   └── schema.sql
+│   │   ├── middleware/
+│   │   │   └── errorHandler.js
+│   │   ├── repositories/
+│   │   │   └── symptomRepository.js
+│   │   ├── routes/
+│   │   │   └── symptomRoutes.js
+│   │   ├── services/
+│   │   │   └── symptomService.js
+│   │   ├── validators/
+│   │   │   └── symptomValidator.js
+│   │   ├── app.js
+│   │   ├── config.js
+│   │   └── index.js
+│   ├── tests/
+│   │   ├── symptomApi.test.js
+│   │   ├── symptomGetApi.test.js
+│   │   └── symptomValidator.test.js
+│   └── package.json
+│
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+## 4. Prerequisites
+
+Install the following before running the application:
+
+- Node.js and npm
+- Git
+- A code editor such as Visual Studio Code
+
+## 5. Installation and Setup
+
+### Step 1: Clone the repository
+
+```bash
+git clone <your-repository-url>
+cd healthcare
+```
+
+### Step 2: Configure the backend
+
+Navigate to the server directory:
+
+```bash
+cd server
+npm install
+```
+
+Create the backend environment file by copying the example:
+
+```powershell
+Copy-Item ..\.env.example .env
+```
+
+The `server/.env` file should contain:
+
+```env
+PORT=5000
+DB_PATH=./data/healthtrack.db
+```
+
+The database directory and SQLite database are initialized automatically when the backend starts.
+
+### Step 3: Start the backend
+
+From the `server` directory:
+
+```bash
+npm run dev
+```
+
+The backend runs at:
+
+```text
+http://localhost:5000
+```
+
+Health check:
+
+```text
+GET http://localhost:5000/api/health
+```
+
+### Step 4: Configure the frontend
+
+Open another terminal:
+
+```bash
+cd client
+npm install
+```
+
+Create `client/.env`:
+
+```env
+VITE_API_URL=http://localhost:5000/api
+```
+
+The frontend also defaults to this API URL when the environment variable is not provided.
+
+### Step 5: Start the frontend
+
+From the `client` directory:
+
+```bash
+npm run dev
+```
+
+Open the Vite development URL, usually:
+
+```text
+http://localhost:5173
+```
+
+## 6. Database Design
+
+### Patients Table
+
+| Column | Type | Description |
+|---|---|---|
+| id | TEXT | Patient identifier, primary key |
+
+### Symptoms Table
+
+| Column | Type | Description |
+|---|---|---|
+| id | INTEGER | Auto-incremented primary key |
+| patient_id | TEXT | References the patient |
+| symptom | TEXT | Symptom description, maximum 500 characters |
+| severity | INTEGER | Severity from 1 to 10 |
+| created_at | TEXT | Server-generated timestamp |
+
+### Database Constraints and Indexing
+
+- Symptom descriptions cannot be empty or exceed 500 characters.
+- Severity must be an integer between 1 and 10.
+- Each symptom belongs to a patient.
+- An index on `(patient_id, created_at)` supports patient-specific history queries.
+- Patient records are created automatically when their first symptom is submitted.
+
+## 7. API Documentation
+
+Base URL:
+
+```text
+http://localhost:5000/api
+```
+
+### 7.1 Health Check
+
+**GET** `/health`
+
+Checks whether the API is running.
+
+Example response:
+
+```json
+{
+  "status": "OK",
+  "message": "HealthTrack API is running"
+}
+```
+
+### 7.2 Create a Symptom
+
+**POST** `/symptoms`
+
+Request body:
+
+```json
+{
+  "patient_id": "P001",
+  "symptom": "Headache",
+  "severity": 7
+}
+```
+
+Successful response: `201 Created`
+
+```json
+{
+  "id": 1,
+  "patient_id": "P001",
+  "symptom": "Headache",
+  "severity": 7,
+  "created_at": "2026-12-08T10:00:00.000Z"
+}
+```
+
+The ID and timestamp are generated by the database. The timestamp supplied by a client is not used.
+
+Validation errors return `400 Bad Request` with field-specific error information.
+
+### 7.3 Retrieve Patient Symptoms
+
+**GET** `/patients/:patientId/symptoms`
+
+Example:
+
+```text
+GET /patients/P001/symptoms
+```
+
+Records are returned in ascending chronological order by default.
+
+### 7.4 Sort Patient Symptoms
+
+Oldest first:
+
+```text
+GET /patients/P001/symptoms?order=asc
+```
+
+Newest first:
+
+```text
+GET /patients/P001/symptoms?order=desc
+```
+
+Invalid sorting values return `400 Bad Request`.
+
+An unknown patient ID returns an empty array.
+
+## 8. Testing
+
+### Backend Tests
+
+From the `server` directory:
+
+```bash
+npm test
+```
+
+Run tests in watch mode:
+
+```bash
+npm run test:watch
+```
+
+Backend tests cover:
+
+- Symptom validation.
+- Missing and invalid input.
+- Successful symptom creation.
+- Server-generated timestamps.
+- Patient-specific symptom retrieval.
+- Ascending and descending sorting.
+- Unknown patient handling.
+- Patient data isolation.
+
+### Frontend Tests
+
+From the `client` directory:
+
+```bash
+npm test -- --run
+```
+
+Frontend tests cover:
+
+- Empty form validation.
+- Valid symptom submission.
+- Loading state.
+- Empty state.
+- Symptom table rendering.
+
+### Production Build
+
+From the `client` directory:
+
+```bash
+npm run build
+```
+
+The production files are generated in the `client/dist` directory.
+
+## 9. Architecture and Design Decisions
+
+The application follows a simple layered architecture.
+
+### Frontend
+
+- React functional components and hooks manage UI state.
+- `SymptomForm` handles symptom entry and client-side validation.
+- `SymptomTable` displays patient symptom history.
+- `useSymptoms` manages fetching, loading, submission, and error states.
+- `symptomApi.js` centralizes HTTP requests through Axios.
+
+### Backend
+
+- Routes handle incoming HTTP requests.
+- Validators check request data before processing.
+- Services handle symptom-related application logic.
+- Repositories isolate SQL queries and database operations.
+- Middleware provides centralized error handling.
+- SQLite stores patient and symptom information.
+
+### Important Implementation Decisions
+
+- Parameterized SQL statements are used to avoid SQL injection.
+- Database constraints provide an additional layer of data validation.
+- Patient-specific queries prevent records from different patients being mixed.
+- Sorting is performed in the database.
+- Timestamps are generated on the server/database side.
+- The backend uses an injectable database connection, allowing tests to use an in-memory SQLite database.
+
+## 10. Limitations and Future Improvements
+
+Current limitations:
+
+- No authentication or authorization system.
+- Patient IDs are entered manually.
+- No patient registration or profile management interface.
+- No pagination for large symptom histories.
+- No cloud database or deployment configuration.
+- No medical diagnosis or treatment recommendations.
+
+Potential improvements:
+
+- Add secure patient and healthcare-provider authentication.
+- Introduce role-based access control.
+- Add pagination and search.
+- Add symptom severity trend visualizations.
+- Support deployment with a production database.
+- Add audit logging and stronger data privacy controls.
+- Improve accessibility and responsive design.
+
+**Important:** HealthTrack is a symptom-recording application, not a diagnostic medical system.
+
+## 11. AI Usage Disclosure
+
+AI assistance was used during development for:
+
+- Understanding implementation requirements.
+- Exploring application architecture.
+- Debugging and troubleshooting.
+- Generating test-case ideas.
+- Improving technical documentation.
+
+The implementation was reviewed, adapted, executed, and tested during development. AI-generated suggestions were not treated as a substitute for verification.
+
+## 12. Test Results
+
+Latest verified results during development:
+
+| Test Category | Result |
+|---|---|
+| Backend test suites | 3 passed |
+| Backend tests | 21 passed |
+| Frontend test files | 2 passed |
+| Frontend tests | 5 passed |
+| Frontend production build | Successful |
+| Manual integration checks | Successful |
+
+---
+
+**HealthTrack – Patient Symptom Tracker**
+
+Built with React, Node.js, Express, and SQLite.
